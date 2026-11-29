@@ -9,8 +9,70 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
+
+func TestInstallMod(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		lookupCode int
+		loader     string
+		digest     string
+		wantError  string
+	}{
+		{"compatible", 200, "fabric", "", ""},
+		{"wrong loader", 200, "forge", "", "Minecraft 1.21.1 (fabric)"},
+		{"service unavailable", 503, "fabric", "", "HTTP 503"},
+		{"corrupt download", 200, "fabric", "incorrect", "mã kiểm tra"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			var server *httptest.Server
+			server = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				switch r.URL.Path {
+				case "/project/example/version":
+					q := r.URL.Query()
+					if q.Get("game_versions") != `["1.21.1"]` || q.Get("loaders") != `["fabric"]` || q.Encode() != r.URL.RawQuery {
+						t.Errorf("unexpected version filters: %s", r.URL.RawQuery)
+					}
+					w.WriteHeader(tc.lookupCode)
+					json.NewEncoder(w).Encode([]ProjectVersion{{
+						GameVersions: []string{"1.21.1"}, Loaders: []string{tc.loader},
+						Files: []VersionFile{
+							{URL: server.URL + "/sources", Filename: "sources.jar"},
+							{URL: server.URL + "/file", Filename: "mod.jar", Primary: true, Hashes: map[string]string{"sha512": tc.digest}},
+						},
+					}})
+				case "/file":
+					fmt.Fprint(w, "new jar")
+				default:
+					t.Errorf("unexpected path %q", r.URL.Path)
+					http.NotFound(w, r)
+				}
+			}))
+			defer server.Close()
+			dir := t.TempDir()
+			dest := filepath.Join(dir, "mod.jar")
+			if err := os.WriteFile(dest, []byte("old jar"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			name, err := installMod(server.Client(), server.URL, "example", "1.21.1", " Fabric ", dir)
+			expected := "old jar"
+			if tc.wantError == "" {
+				if err != nil || name != "mod.jar" {
+					t.Fatalf("install returned %q, %v", name, err)
+				}
+				expected = "new jar"
+			} else if err == nil || !strings.Contains(err.Error(), tc.wantError) {
+				t.Fatalf("expected %q, got %v", tc.wantError, err)
+			}
+			got, err := os.ReadFile(dest)
+			if err != nil || string(got) != expected {
+				t.Fatalf("installed file = %q, %v", got, err)
+			}
+		})
+	}
+}
 
 func TestInstallPack(t *testing.T) {
 	for _, tc := range []struct{ kind, folder string }{

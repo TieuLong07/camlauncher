@@ -57,14 +57,16 @@ export const ModStoreView: React.FC<ModStoreViewProps> = ({
     doSearch(query, projectType);
   };
 
+  const vanillaMod = projectType === 'mod' && Boolean(activeInstance) && (activeInstance?.loader?.trim().toLowerCase() || 'vanilla') === 'vanilla';
+
   const handleInstall = async (project: models.ModrinthProject) => {
-    if (!activeInstance || installingKey) return;
+    if (!activeInstance || installingKey || vanillaMod) return;
     const key = `${activeInstance.id}:${projectType}:${project.slug}`;
     setInstallError('');
     setInstallingKey(key);
     try {
       if (projectType === 'mod') {
-        await InstallModToInstance(activeInstance.id, project.slug);
+        await InstallModToInstance(activeInstance.id, project.project_id);
       } else {
         await InstallPackToInstance(activeInstance.id, project.slug, projectType);
       }
@@ -164,6 +166,7 @@ export const ModStoreView: React.FC<ModStoreViewProps> = ({
         </div>
 
       </div>
+      {vanillaMod && <p className="text-sm text-amber-200">Để cài mod, hãy chọn bản cài có Fabric, Forge hoặc NeoForge trong mục Cài vào.</p>}
       {projectType === 'shader' && (
         <p className="text-sm text-amber-200">Shader cần Iris hoặc OptiFine trong bản cài để sử dụng.</p>
       )}
@@ -270,7 +273,7 @@ export const ModStoreView: React.FC<ModStoreViewProps> = ({
                 <div style={{ paddingTop: '12px', borderTop: '1px solid rgba(255, 255, 255, 0.08)' }}>
                   <button
                     onClick={() => handleInstall(item)}
-                    disabled={!activeInstance || Boolean(installingKey) || isInstalled}
+                    disabled={!activeInstance || vanillaMod || Boolean(installingKey) || isInstalled}
                     className={`status-pill w-full rounded-xl text-xs font-bold transition-all cursor-pointer ${
                       isInstalled
                         ? 'bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 shadow-sm shadow-emerald-500/10'

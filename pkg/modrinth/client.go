@@ -11,11 +11,13 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 )
 
 const ModrinthAPIBase = "https://api.modrinth.com/v2"
+const userAgent = "CamLauncher (contact: hello@owlys.io.vn)"
 
 type SearchResponse struct {
 	Hits      []Hit `json:"hits"`
@@ -69,8 +71,9 @@ func SearchMods(query string, gameVersion string, loader string, projectType str
 	if gameVersion != "" {
 		facets = append(facets, []string{fmt.Sprintf("versions:%s", gameVersion)})
 	}
+	loader = strings.ToLower(strings.TrimSpace(loader))
 	if loader != "" && loader != "vanilla" {
-		facets = append(facets, []string{fmt.Sprintf("categories:%s", strings.ToLower(loader))})
+		facets = append(facets, []string{fmt.Sprintf("categories:%s", loader)})
 	}
 
 	facetsJSON, _ := json.Marshal(facets)
@@ -84,13 +87,16 @@ func SearchMods(query string, gameVersion string, loader string, projectType str
 
 	client := &http.Client{Timeout: 15 * time.Second}
 	req, _ := http.NewRequest("GET", reqURL, nil)
-	req.Header.Set("User-Agent", "CamLauncher/0.1.0-alpha (contact: hello@owlys.io.vn)")
+	req.Header.Set("User-Agent", userAgent)
 
 	resp, err := client.Do(req)
 	if err != nil {
 		return nil, fmt.Errorf("lỗi kết nối Modrinth: %w", err)
 	}
 	defer resp.Body.Close()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("không thể tìm trên Modrinth: HTTP %d", resp.StatusCode)
+	}
 
 	body, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -128,77 +134,23 @@ func SearchMods(query string, gameVersion string, loader string, projectType str
 
 // InstallMod installs a specific Modrinth mod into the instance's mods folder
 func InstallMod(slugOrID, gameVersion, loader, instanceModsDir string) (string, error) {
-	_ = os.MkdirAll(instanceModsDir, 0755)
+	return installMod(&http.Client{Timeout: 5 * time.Minute}, ModrinthAPIBase, slugOrID, gameVersion, loader, instanceModsDir)
+}
 
-	// Fetch project versions
-	url := fmt.Sprintf("%s/project/%s/version?game_versions=[\"%s\"]&loaders=[\"%s\"]",
-		ModrinthAPIBase, slugOrID, gameVersion, strings.ToLower(loader))
-
-	client := &http.Client{Timeout: 15 * time.Second}
-	req, _ := http.NewRequest("GET", url, nil)
-	req.Header.Set("User-Agent", "CamLauncher/0.1.0-alpha")
-
-	resp, err := client.Do(req)
+func installMod(client *http.Client, baseURL, slug, gameVersion, loader, modsDir string) (string, error) {
+	loader = strings.ToLower(strings.TrimSpace(loader))
+	if loader == "" || loader == "vanilla" {
+		return "", fmt.Errorf("bản cài Vanilla cần mod loader. Hãy chọn bản cài Fabric, Forge hoặc NeoForge phù hợp với mod")
+	}
+	gameVersion = strings.TrimSpace(gameVersion)
+	if gameVersion == "" {
+		return "", fmt.Errorf("bản cài chưa có phiên bản Minecraft")
+	}
+	projectURL, err := projectEndpoint(baseURL, slug)
 	if err != nil {
 		return "", err
 	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("không tìm thấy phiên bản mod tương thích")
-	}
-
-	body, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return "", err
-	}
-
-	var versions []ProjectVersion
-	if err := json.Unmarshal(body, &versions); err != nil {
-		return "", err
-	}
-
-	if len(versions) == 0 {
-		return "", fmt.Errorf("mod %s không có bản cho %s (%s)", slugOrID, gameVersion, loader)
-	}
-
-	// Pick first compatible version file
-	targetVersion := versions[0]
-	var targetFile *VersionFile
-	for i := range targetVersion.Files {
-		if targetVersion.Files[i].Primary || strings.HasSuffix(targetVersion.Files[i].Filename, ".jar") {
-			targetFile = &targetVersion.Files[i]
-			break
-		}
-	}
-	if targetFile == nil && len(targetVersion.Files) > 0 {
-		targetFile = &targetVersion.Files[0]
-	}
-	if targetFile == nil {
-		return "", fmt.Errorf("không có file jar để tải")
-	}
-
-	destPath := filepath.Join(instanceModsDir, targetFile.Filename)
-
-	// Download file
-	fileResp, err := client.Get(targetFile.URL)
-	if err != nil {
-		return "", err
-	}
-	defer fileResp.Body.Close()
-
-	out, err := os.Create(destPath)
-	if err != nil {
-		return "", err
-	}
-	defer out.Close()
-
-	_, err = io.Copy(out, fileResp.Body)
-	if err != nil {
-		return "", err
-	}
-
-	return targetFile.Filename, nil
+	return installVersion(client, projectURL, gameVersion, loader, modsDir, ".jar")
 }
 
 // InstallPack downloads a version compatible with the selected Minecraft version.
@@ -217,15 +169,15 @@ func installPack(client *http.Client, baseURL, slug, gameVersion, projectType, i
 	default:
 		return "", fmt.Errorf("loại gói không được hỗ trợ: %s", projectType)
 	}
-	if slug == "" || strings.ContainsAny(slug, "/\\") || slug == "." || slug == ".." {
-		return "", fmt.Errorf("mã dự án không hợp lệ")
+	projectURL, err := projectEndpoint(baseURL, slug)
+	if err != nil {
+		return "", err
 	}
-	projectURL := baseURL + "/project/" + url.PathEscape(slug)
 	request, err := http.NewRequest("GET", projectURL, nil)
 	if err != nil {
 		return "", err
 	}
-	request.Header.Set("User-Agent", "CamLauncher/0.5.1")
+	request.Header.Set("User-Agent", userAgent)
 	response, err := client.Do(request)
 	if err != nil {
 		return "", err
@@ -246,18 +198,30 @@ func installPack(client *http.Client, baseURL, slug, gameVersion, projectType, i
 		return "", fmt.Errorf("loại dự án không khớp với danh mục đã chọn")
 	}
 
-	versions, err := json.Marshal([]string{gameVersion})
-	if err != nil {
-		return "", err
+	return installVersion(client, projectURL, gameVersion, "", filepath.Join(instanceDir, directory), ".zip")
+}
+
+func projectEndpoint(baseURL, slug string) (string, error) {
+	if slug == "" || strings.ContainsAny(slug, "/\\") || slug == "." || slug == ".." {
+		return "", fmt.Errorf("mã dự án không hợp lệ")
 	}
+	return baseURL + "/project/" + url.PathEscape(slug), nil
+}
+
+func installVersion(client *http.Client, projectURL, gameVersion, loader, folder, ext string) (string, error) {
 	params := url.Values{}
+	versions, _ := json.Marshal([]string{gameVersion})
 	params.Set("game_versions", string(versions))
-	request, err = http.NewRequest("GET", projectURL+"/version?"+params.Encode(), nil)
+	if loader != "" {
+		loaders, _ := json.Marshal([]string{loader})
+		params.Set("loaders", string(loaders))
+	}
+	request, err := http.NewRequest("GET", projectURL+"/version?"+params.Encode(), nil)
 	if err != nil {
 		return "", err
 	}
-	request.Header.Set("User-Agent", "CamLauncher/0.5.1")
-	response, err = client.Do(request)
+	request.Header.Set("User-Agent", userAgent)
+	response, err := client.Do(request)
 	if err != nil {
 		return "", err
 	}
@@ -271,27 +235,38 @@ func installPack(client *http.Client, baseURL, slug, gameVersion, projectType, i
 	if err != nil {
 		return "", err
 	}
-	if len(results) == 0 {
-		return "", fmt.Errorf("không có phiên bản tương thích với Minecraft %s", gameVersion)
-	}
-
 	var selected *VersionFile
-	for i := range results[0].Files {
-		file := &results[0].Files[i]
-		if strings.EqualFold(filepath.Ext(file.Filename), ".zip") && (selected == nil || file.Primary) {
-			selected = file
-			if file.Primary {
-				break
+	matched := false
+	for _, version := range results {
+		if loader != "" && (!slices.Contains(version.Loaders, loader) || !slices.Contains(version.GameVersions, gameVersion)) {
+			continue
+		}
+		matched = true
+		for i := range version.Files {
+			file := &version.Files[i]
+			if strings.EqualFold(filepath.Ext(file.Filename), ext) && (selected == nil || file.Primary) {
+				selected = file
+				if file.Primary {
+					break
+				}
 			}
 		}
+		if selected != nil {
+			break
+		}
+	}
+	if !matched {
+		if loader != "" {
+			return "", fmt.Errorf("mod chưa có bản cho Minecraft %s (%s)", gameVersion, loader)
+		}
+		return "", fmt.Errorf("không có phiên bản tương thích với Minecraft %s", gameVersion)
 	}
 	if selected == nil {
-		return "", fmt.Errorf("phiên bản không có tệp ZIP để cài")
+		return "", fmt.Errorf("phiên bản tương thích không có tệp %s để cài", ext)
 	}
-	if filepath.Base(selected.Filename) != selected.Filename || strings.ContainsAny(selected.Filename, "/\\:") {
+	if !filepath.IsLocal(selected.Filename) || filepath.Base(selected.Filename) != selected.Filename || strings.ContainsAny(selected.Filename, "/\\:") {
 		return "", fmt.Errorf("tên tệp không hợp lệ")
 	}
-	folder := filepath.Join(instanceDir, directory)
 	if err := os.MkdirAll(folder, 0755); err != nil {
 		return "", err
 	}
@@ -299,7 +274,7 @@ func installPack(client *http.Client, baseURL, slug, gameVersion, projectType, i
 	if err != nil {
 		return "", err
 	}
-	request.Header.Set("User-Agent", "CamLauncher/0.5.1")
+	request.Header.Set("User-Agent", userAgent)
 	response, err = client.Do(request)
 	if err != nil {
 		return "", err

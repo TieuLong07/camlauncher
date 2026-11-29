@@ -1075,6 +1075,24 @@ func (s *Store) GetInstance(id string) *models.Instance {
 	return nil
 }
 
+// RegisterImportedInstance publishes the fully extracted directory and its metadata together.
+func (s *Store) RegisterImportedInstance(inst *models.Instance, stage string) error {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	// A generated folder name also works with arbitrary display names from other machines.
+	inst.Path = filepath.Join(s.LauncherDir, "instances", "Pack-"+inst.ID)
+	if err := os.Rename(stage, inst.Path); err != nil {
+		return err
+	}
+	s.Instances = append(s.Instances, *inst)
+	if err := s.saveLocked(); err != nil {
+		s.Instances = s.Instances[:len(s.Instances)-1]
+		_ = os.RemoveAll(inst.Path)
+		return err
+	}
+	return nil
+}
+
 func (s *Store) AddInstance(inst models.Instance) {
 	s.mu.Lock()
 	defer s.mu.Unlock()

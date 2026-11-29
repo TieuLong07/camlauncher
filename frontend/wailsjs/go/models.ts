@@ -25,6 +25,31 @@ export namespace auth {
 
 }
 
+export namespace main {
+
+	export class FriendRoomStatus {
+	    mode: string;
+	    instanceId: string;
+	    code: string;
+	    address: string;
+	    starting: boolean;
+
+	    static createFrom(source: any = {}) {
+	        return new FriendRoomStatus(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.mode = source["mode"];
+	        this.instanceId = source["instanceId"];
+	        this.code = source["code"];
+	        this.address = source["address"];
+	        this.starting = source["starting"];
+	    }
+	}
+
+}
+
 export namespace models {
 	
 	export class Account {

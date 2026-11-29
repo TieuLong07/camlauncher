@@ -99,6 +99,10 @@
 .cam-dialog { color: var(--cam-text); background: var(--cam-panel); border: 1px solid var(--cam-border); border-radius: 18px; max-height: calc(100dvh - 32px); overflow: auto; margin: auto; }
 .cam-dialog::backdrop { background: #0e0c0bd9; }
 .cam-dialog > * { width: 100%; }
+.host-panel { display: grid; gap: 14px; padding: 24px; max-width: 460px; }
+.host-panel h2 { font-size: 1.15rem; font-weight: 700; overflow-wrap: anywhere; }
+.host-panel label { display: grid; gap: 6px; }
+.host-panel input, .host-panel select { background: var(--cam-panel); color: var(--cam-text); border: 1px solid var(--cam-border); border-radius: 8px; padding: 8px; }
 .launcher-shell :is(button, a, input, select, textarea, summary):focus-visible { outline: 2px solid #ffb477; outline-offset: 2px; }
 .launcher-shell :is(input, select, textarea) { accent-color: var(--cam-orange); }
 @media (max-width: 1000px) {

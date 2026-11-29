@@ -54,6 +54,10 @@ export function CloseWindow() {
   return window['go']['main']['App']['CloseWindow']();
 }
 
+export function CreateFriendRoom(arg1, arg2) {
+  return window['go']['main']['App']['CreateFriendRoom'](arg1, arg2);
+}
+
 export function CreateInstance(arg1, arg2, arg3, arg4, arg5, arg6, arg7) {
   return window['go']['main']['App']['CreateInstance'](arg1, arg2, arg3, arg4, arg5, arg6, arg7);
 }
@@ -74,6 +78,10 @@ export function EnsureOfficialKamaron() {
   return window['go']['main']['App']['EnsureOfficialKamaron']();
 }
 
+export function ExportModpack(arg1) {
+  return window['go']['main']['App']['ExportModpack'](arg1);
+}
+
 export function GetAccounts() {
   return window['go']['main']['App']['GetAccounts']();
 }
@@ -88,6 +96,10 @@ export function GetAppVersion() {
 
 export function GetCommunityServers() {
   return window['go']['main']['App']['GetCommunityServers']();
+}
+
+export function GetFriendRoom() {
+  return window['go']['main']['App']['GetFriendRoom']();
 }
 
 export function GetInstanceFiles(arg1, arg2) {
@@ -130,6 +142,14 @@ export function GetVersionManifest() {
   return window['go']['main']['App']['GetVersionManifest']();
 }
 
+export function GetWorldPort(arg1) {
+  return window['go']['main']['App']['GetWorldPort'](arg1);
+}
+
+export function ImportModpack() {
+  return window['go']['main']['App']['ImportModpack']();
+}
+
 export function InstallCommunityServer(arg1) {
   return window['go']['main']['App']['InstallCommunityServer'](arg1);
 }
@@ -152,6 +172,10 @@ export function InstallPackToInstance(arg1, arg2, arg3) {
 
 export function IsGameRunning() {
   return window['go']['main']['App']['IsGameRunning']();
+}
+
+export function JoinFriendRoom(arg1, arg2) {
+  return window['go']['main']['App']['JoinFriendRoom'](arg1, arg2);
 }
 
 export function KillGame() {
@@ -222,6 +246,10 @@ export function StartTunnel() {
   return window['go']['main']['App']['StartTunnel']();
 }
 
+export function StopFriendRoom() {
+  return window['go']['main']['App']['StopFriendRoom']();
+}
+
 export function StopTunnel() {
   return window['go']['main']['App']['StopTunnel']();
 }
@@ -260,4 +288,8 @@ export function UpdateInstance(arg1) {
 
 export function UpdateSettings(arg1) {
   return window['go']['main']['App']['UpdateSettings'](arg1);
+}
+
+export function WorldInvites(arg1, arg2, arg3) {
+  return window['go']['main']['App']['WorldInvites'](arg1, arg2, arg3);
 }

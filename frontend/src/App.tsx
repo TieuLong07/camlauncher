@@ -344,7 +344,8 @@ export function App() {
               needsJava={needsJava} updateResult={pack?.result} showToast={showToast} />
           )}
           {currentTab === 'instances' && (
-            <InstancesView instances={instances} activeInstance={localInstance} stats={stats}
+            <InstancesView offline={activeAccount?.type !== 'microsoft'} instances={instances} activeInstance={localInstance} stats={stats}
+              launchBusy={Boolean(activity || runningTitle || loading || loadError)} onLaunch={() => void runAction()}
               onSelectInstance={(instance) => setLocalId(instance.id)}
               onOpenSettings={(instance) => setSettingsId(instance.id)} onRefresh={refreshData} showToast={showToast} />
           )}

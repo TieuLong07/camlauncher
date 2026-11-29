@@ -1,7 +1,10 @@
 import { Dialog } from './Dialog';
+import { JoinWorld } from './JoinWorld';
+import { HostWorld } from './HostWorld';
 import React, { useState, useEffect } from 'react';
 import {
   Ellipsis,
+  Share2, Upload, Network,
   Plus,
   Layers,
   FolderOpen,
@@ -26,6 +29,7 @@ import {
 import { models } from '../../wailsjs/go/models';
 import {
   GetVersionManifest,
+  ExportModpack, ImportModpack,
   GetLoaderVersions,
   CreateInstance,
   DeleteInstance,
@@ -35,6 +39,9 @@ import {
 } from '../../wailsjs/go/main/App';
 
 interface InstancesViewProps {
+  onLaunch: () => void;
+  launchBusy: boolean;
+  offline: boolean;
   instances: models.Instance[];
   activeInstance: models.Instance | null;
   stats?: models.SystemStats | null;
@@ -54,7 +61,28 @@ export const InstancesView: React.FC<InstancesViewProps> = ({
   onOpenSettings,
   onRefresh,
   showToast,
+  onLaunch, launchBusy, offline,
 }) => {
+  const [joining, setJoining] = useState(false);
+  const [host, setHost] = useState<models.Instance | null>(null);
+  const [packTask, setPackTask] = useState('');
+  const transferPack = async (instance?: models.Instance) => {
+    setPackTask(instance ? 'Đang xuất modpack…' : 'Đang nhập modpack…');
+    try {
+      if (instance) {
+        const file = await ExportModpack(instance.id);
+        if (file) showToast?.(`Đã lưu modpack để gửi cho bạn bè: ${file}`);
+      } else {
+        const imported = await ImportModpack();
+        if (imported) {
+          await onRefresh();
+          onSelectInstance(imported);
+          showToast?.(`Đã nhập ${imported.name}`);
+        }
+      }
+    } catch (err) { showToast?.(String(err)); }
+    finally { setPackTask(''); }
+  };
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [manifest, setManifest] = useState<models.VersionManifest | null>(null);
 
@@ -258,6 +286,8 @@ export const InstancesView: React.FC<InstancesViewProps> = ({
       <div className="instance-header">
         <div><h1>Bản cài cá nhân</h1><p>{instances.length} bản cài trên máy</p></div>
         <div className="instance-header-actions">
+          <button className="cam-button" onClick={() => setJoining(true)}><Network size={16}/> Nhập mã mời</button>
+          <button className="cam-button" disabled={!!packTask} onClick={() => transferPack()}><Upload size={16}/>{packTask || 'Nhập modpack'}</button>
           <button className="cam-button" onClick={handleManualRefresh} disabled={isRefreshing}>
             <RotateCw size={16} className={isRefreshing ? 'animate-spin' : ''} />
             {isRefreshing ? 'Đang quét…' : 'Quét lại máy'}
@@ -269,6 +299,9 @@ export const InstancesView: React.FC<InstancesViewProps> = ({
         </div>
       </div>
 
+      {joining && <JoinWorld offline={offline} instances={instances} selected={activeInstance} onSelect={onSelectInstance} onLaunch={onLaunch} launchBusy={launchBusy} onClose={() => setJoining(false)} />}
+      {host && <HostWorld id={host.id} name={host.name} launchBusy={launchBusy} onClose={() => setHost(null)}
+        onLaunch={() => { setHost(null); onLaunch(); }} />}
       {instances.length === 0 ? (
         <p className="instance-empty">Chưa có bản cài trên máy. Thêm một bản để bắt đầu.</p>
       ) : (
@@ -290,6 +323,8 @@ export const InstancesView: React.FC<InstancesViewProps> = ({
                 <details className="instance-menu">
                   <summary className="cam-button cam-icon" aria-label={`Thao tác với ${instance.name}`}><Ellipsis size={19} /></summary>
                   <div className="instance-menu-actions">
+                    <button className="cam-button" disabled={!!packTask} onClick={() => transferPack(instance)}><Share2 size={16}/> Chia sẻ modpack</button>
+                    <button className="cam-button" onClick={() => { onSelectInstance(instance); setHost(instance); }}><Network size={16}/> Host với bạn bè</button>
                     <button className="cam-button" onClick={() => OpenInstanceFolder(instance.id).catch((error) => showToast?.(String(error)))}>
                       <FolderOpen size={16} /> Mở thư mục
                     </button>

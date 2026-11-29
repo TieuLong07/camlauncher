@@ -24,6 +24,8 @@ type RoomInfo struct {
 
 type RoomMember struct {
 	Name    string `json:"name"`
+	IP      string `json:"ip"`
+	Owner   bool   `json:"owner"`
 	World   bool   `json:"world"`
 	Address string `json:"address"`
 	Self    bool   `json:"self"`
@@ -31,10 +33,11 @@ type RoomMember struct {
 
 type RoomStatus struct {
 	RoomInfo
-	Owner    bool         `json:"owner"`
-	Starting bool         `json:"starting"`
-	Notice   string       `json:"notice"`
-	Members  []RoomMember `json:"members"`
+	LocalWorldPort int          `json:"localWorldPort"`
+	Owner          bool         `json:"owner"`
+	Starting       bool         `json:"starting"`
+	Notice         string       `json:"notice"`
+	Members        []RoomMember `json:"members"`
 }
 
 type RoomOptions struct {

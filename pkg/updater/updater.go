@@ -18,7 +18,7 @@ import (
 )
 
 const (
-	CurrentLauncherVersion    = "0.5.11-beta"
+	CurrentLauncherVersion    = "0.5.12-beta"
 	DefaultUpdateManifestURL  = "https://raw.githubusercontent.com/TieuLong07/camlauncher/main/manifests/launcher.json"
 	FallbackUpdateManifestURL = "https://owlys.io.vn/CamLauncher/releases/latest.json"
 )

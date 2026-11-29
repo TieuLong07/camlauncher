@@ -57,7 +57,7 @@ func OpenLobby(parent context.Context, op string, opts RoomOptions, port func() 
 		return nil, err
 	}
 	l := &Lobby{ctx: ctx, cancel: cancel, done: make(chan struct{}), node: n, routes: make(map[string]*route), port: port}
-	l.apply(first)
+	l.apply(first, 0)
 	serveRoom(ctx, ln, l.incoming)
 	go l.run(first.ID, first.Token)
 	return l, nil
@@ -85,10 +85,11 @@ func (l *Lobby) run(id, token string) {
 		case <-tick.C:
 		}
 		var state admission
-		err := directory(l.ctx, "sync", map[string]any{"id": id, "token": token, "world": l.port() > 0}, &state)
+		localPort := l.port()
+		err := directory(l.ctx, "sync", map[string]any{"id": id, "token": token, "world": localPort > 0}, &state)
 		if err == nil {
 			last = time.Now()
-			l.apply(state)
+			l.apply(state, localPort)
 			continue
 		}
 		if l.ctx.Err() != nil {
@@ -110,13 +111,14 @@ func (l *Lobby) run(id, token string) {
 	}
 }
 
-func (l *Lobby) apply(state admission) {
+func (l *Lobby) apply(state admission, localPort int) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	status := RoomStatus{RoomInfo: state.RoomInfo, Owner: state.Owner, Members: make([]RoomMember, 0, len(state.Peers))}
+	status := RoomStatus{RoomInfo: state.RoomInfo, Owner: state.Owner, LocalWorldPort: localPort, Members: make([]RoomMember, 0, len(state.Peers))}
 	seen := make(map[string]bool)
-	for _, p := range state.Peers {
-		member := RoomMember{Name: p.Name, World: p.World, Self: p.ID == state.Self}
+	// The directory keeps the room creator first, even when names coincide.
+	for i, p := range state.Peers {
+		member := RoomMember{Name: p.Name, IP: p.IP, Owner: i == 0, World: p.World, Self: p.ID == state.Self}
 		if !member.Self {
 			ip, err := netip.ParseAddr(p.IP)
 			if err != nil || !ip.Is4() || !tsaddr.IsTailscaleIP(ip) || len(p.Key) != 48 {

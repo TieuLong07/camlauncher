@@ -1,10 +1,28 @@
 import { useEffect, useState } from 'react';
-import { Copy, LockKeyhole, RefreshCw, Users } from 'lucide-react';
+import { Check, Copy, LockKeyhole, RefreshCw } from 'lucide-react';
 import { CreateRoom, GetFriendRoom, JoinRoom, ListRooms, StopFriendRoom } from '../../wailsjs/go/main/App';
 import { ClipboardSetText } from '../../wailsjs/runtime/runtime';
 
 type Status = Awaited<ReturnType<typeof GetFriendRoom>>;
 type Directory = Awaited<ReturnType<typeof ListRooms>>;
+
+function CopyButton({ value, label, primary, onError }: { value: string; label: string; primary?: boolean; onError: (message: string) => void }) {
+  const [copied, setCopied] = useState('');
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(''), 2000);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  const copy = async () => {
+    try {
+      if (await ClipboardSetText(value)) { setCopied(value); return; }
+    } catch { /* The adjacent read-only input also supports manual copying. */ }
+    onError('Hãy chọn địa chỉ hoặc ID rồi nhấn Ctrl+C.');
+  };
+  return <button className={primary ? 'cam-button cam-primary' : 'cam-button'} onClick={() => void copy()}>
+    {copied === value ? <Check size={15}/> : <Copy size={15}/>}<span aria-live="polite">{copied === value ? 'Đã sao chép' : label}</span>
+  </button>;
+}
 
 export function RoomsView() {
   const [room, setRoom] = useState<Status | null>(null);
@@ -50,19 +68,51 @@ export function RoomsView() {
     finally { setBusy(false); }
   };
   const pending = busy || room?.starting || !room;
+  const members = room?.members ?? [];
+  const worlds = members.filter(member => member.world);
   return <main className="rooms-view">
     <header className="instance-header"><div><h1>CamTunnel</h1>
       <p>LAN cho Minecraft Java · Vào phòng trước, mở game khi sẵn sàng.</p></div></header>
     {(notice || room?.notice) && <p role="status" className="launcher-notice">{notice || room?.notice}</p>}
-    {room?.id ? <section className="room-card">
-      <header><h2>Phòng của {room.creator}</h2><span>{room.public ? 'Công khai' : 'Riêng tư'}{room.locked ? ' · Có mật khẩu' : ''}</span></header>
-      <label>ID phòng<div className="room-invite"><input readOnly value={room.id} onFocus={e => e.target.select()}/>
-        <button className="cam-button" onClick={() => ClipboardSetText(room.id).then(ok => setNotice(ok ? 'Đã sao chép ID phòng.' : 'Hãy chọn và sao chép ID phòng.')).catch(e => setNotice(String(e)))}><Copy size={15}/> Sao chép</button></div></label>
-      <h3>Thành viên · {room.count}/{room.capacity}</h3>
-      <ul>{room.members?.map((m, i) => <li key={i}><span><Users size={15}/> {m.name}{m.self ? ' (bạn)' : ''}</span><small>{m.world ? 'Đang mở world' : 'Trong phòng'}</small></li>)}</ul>
-      <p>Bất kỳ thành viên nào cũng có thể mở world bằng Open to LAN. Những người còn lại mở Minecraft cùng phiên bản và modpack, vào Multiplayer rồi chọn “CamTunnel · tên người chơi”.</p>
-      <button className="cam-button" disabled={busy} onClick={() => void act(StopFriendRoom)}>{room.owner ? 'Đóng phòng cho mọi người' : 'Rời phòng'}</button>
-    </section> : <>
+    {room?.id ? <>
+      <section className="room-card room-summary">
+        <div><h2>Phòng của {room.creator}</h2><p>{room.public ? 'Công khai' : 'Riêng tư'}{room.locked ? ' · Có mật khẩu' : ''}</p></div>
+        <div className="room-invite">
+          <label>ID mời bạn bè<input readOnly value={room.id} onFocus={e => e.target.select()}/></label>
+          <CopyButton value={room.id} label="Sao chép ID" onError={setNotice}/>
+        </div>
+      </section>
+      <div className="room-workspace">
+        <section className="room-card room-worlds">
+          <h2>World đang mở</h2>
+          {worlds.length === 0 && <p>Chưa có world nào. Thành viên muốn host hãy mở world bằng CamLauncher rồi bật <strong>Open to LAN</strong> trong game.</p>}
+          {worlds.map(m => <div className="room-world" key={m.ip}>
+            <h3>{m.self ? 'World của bạn' : `World của ${m.name}`}</h3>
+            {m.self ? <p>Bạn đang mở LAN{room.localWorldPort > 0 && <> ở cổng <code>{room.localWorldPort}</code></>}. Mỗi người bạn sẽ thấy địa chỉ để vào world trên CamLauncher của họ.</p>
+              : m.address ? <>
+                <label>Địa chỉ Minecraft trên máy bạn<input readOnly value={m.address} onFocus={e => e.target.select()}/></label>
+                <CopyButton value={m.address} label="Sao chép IP:port" primary onError={setNotice}/>
+              </> : <p>Chưa có địa chỉ kết nối. CamTunnel sẽ thử mở lại cổng trên máy bạn.</p>}
+          </div>)}
+          <div className="room-guide">
+            <h3>Mở world cho bạn bè</h3>
+            <p>Mở Minecraft Java từ CamLauncher, vào <strong>Singleplayer</strong> và mở world. Nhấn <strong>Esc → Open to LAN → Start LAN World</strong>. Giữ world và CamLauncher đang chạy.</p>
+            <h3>Vào world của bạn bè</h3>
+            <p>Dùng cùng phiên bản Minecraft và modpack. Sao chép <strong>IP:port</strong> ở world muốn vào, mở <strong>Multiplayer → Direct Connection</strong>, dán cả địa chỉ vào <strong>Server Address</strong> rồi nhấn <strong>Join Server</strong>.</p>
+            <p>Nếu danh sách LAN đã hiện <strong>CamTunnel · tên người chơi</strong>, bạn cũng có thể chọn world đó ngay.</p>
+          </div>
+        </section>
+        <section className="room-card room-roster">
+          <header><h2>Thành viên</h2><span>{room.count}/{room.capacity}</span></header>
+          <p>IP CamTunnel của từng máy trong phòng</p>
+          <ul>{members.map(m => <li key={m.ip}>
+            <div><strong>{m.name}{m.self && ' (bạn)'}</strong>{m.owner && <small>Chủ phòng</small>}</div>
+            <code>{m.ip}</code>
+          </li>)}</ul>
+          <button className="cam-button" disabled={busy} onClick={() => void act(StopFriendRoom)}>{room.owner ? 'Đóng phòng cho mọi người' : 'Rời phòng'}</button>
+        </section>
+      </div>
+    </> : <>
       <div className="room-forms">
         <form className="room-card" onSubmit={e => { e.preventDefault(); void act(() => CreateRoom(visibility === 'public', capacity, newPassword)); }}>
           <h2>Tạo phòng</h2>

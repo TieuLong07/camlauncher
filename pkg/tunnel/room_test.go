@@ -103,8 +103,13 @@ func TestLiveLobbyReverseWorld(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer guest.Close()
-	if guest.Status().Count != 2 || guest.Status().Members[0].Address != "" {
+	initial := guest.Status()
+	if initial.Count != 2 || len(initial.Members) != 2 || initial.Members[0].Address != "" {
 		t.Fatal("must join without a game")
+	}
+	host, self := initial.Members[0], initial.Members[1]
+	if !host.Owner || host.Self || self.Owner || !self.Self || net.ParseIP(host.IP) == nil || net.ParseIP(self.IP) == nil || host.IP == self.IP {
+		t.Fatal("incorrect member identities or tunnel IPs")
 	}
 	world, err := net.Listen("tcp4", "127.0.0.1:0")
 	if err != nil {
@@ -146,6 +151,9 @@ func TestLiveLobbyReverseWorld(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer c.Close()
+	if h, _, err := net.SplitHostPort(addr); err != nil || h != "127.0.0.1" || guest.Status().LocalWorldPort != int(published.Load()) {
+		t.Fatal("wrong direct-connect address or local world port")
+	}
 	payload := strings.Repeat("Minecraft LAN", 4096)
 	c.SetDeadline(time.Now().Add(20 * time.Second))
 	if _, err = c.Write([]byte(payload)); err != nil {

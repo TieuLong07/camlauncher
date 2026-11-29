@@ -768,6 +768,8 @@ export namespace tunnel {
 	}
 	export class RoomMember {
 	    name: string;
+	    ip: string;
+	    owner: boolean;
 	    world: boolean;
 	    address: string;
 	    self: boolean;
@@ -779,6 +781,8 @@ export namespace tunnel {
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.name = source["name"];
+	        this.ip = source["ip"];
+	        this.owner = source["owner"];
 	        this.world = source["world"];
 	        this.address = source["address"];
 	        this.self = source["self"];
@@ -791,6 +795,7 @@ export namespace tunnel {
 	    capacity: number;
 	    count: number;
 	    locked: boolean;
+	    localWorldPort: number;
 	    owner: boolean;
 	    starting: boolean;
 	    notice: string;
@@ -808,6 +813,7 @@ export namespace tunnel {
 	        this.capacity = source["capacity"];
 	        this.count = source["count"];
 	        this.locked = source["locked"];
+	        this.localWorldPort = source["localWorldPort"];
 	        this.owner = source["owner"];
 	        this.starting = source["starting"];
 	        this.notice = source["notice"];

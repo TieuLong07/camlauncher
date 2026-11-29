@@ -33,6 +33,7 @@ type App struct {
 	store          *storage.Store
 	activeCmd      *exec.Cmd
 	cmdMu          sync.Mutex
+	curseMu        sync.Mutex
 	isRunning      bool
 	gameInstanceID string
 	lanPort        int
@@ -782,6 +783,8 @@ func (a *App) AutoSetupEnvironment() (*models.EnvironmentSetupStatus, error) {
 }
 
 func (a *App) DeleteInstance(id string) {
+	a.curseMu.Lock()
+	defer a.curseMu.Unlock()
 	a.store.RemoveInstance(id)
 }
 
@@ -807,6 +810,8 @@ func (a *App) OpenInstanceSubFolder(id, subFolder string) error {
 }
 
 func (a *App) UpdateInstance(inst models.Instance) (*models.Instance, error) {
+	a.curseMu.Lock()
+	defer a.curseMu.Unlock()
 	if a.IsGameRunning() {
 		return nil, fmt.Errorf("không thể chỉnh sửa cấu hình hoặc đổi tên khi Minecraft đang chạy")
 	}
@@ -986,6 +991,8 @@ func (a *App) InstallFPSBoostPack(instanceID string) (map[string]interface{}, er
 
 // Game Launch Engine
 func (a *App) LaunchGame(instanceID string) error {
+	a.curseMu.Lock()
+	defer a.curseMu.Unlock()
 	a.cmdMu.Lock()
 	if a.isRunning || a.isStarting {
 		a.cmdMu.Unlock()
@@ -1002,6 +1009,19 @@ func (a *App) LaunchGame(instanceID string) error {
 	}
 	if target == nil {
 		return fmt.Errorf("không tìm thấy instance")
+	}
+
+	if target.CurseForgeSource != "" {
+		if err := modsync.RecoverCurseForgeInstance(target.Path); err != nil {
+			return err
+		}
+		p, err := storage.ReadCurseForgeProfile(target.Path)
+		if err != nil {
+			return err
+		}
+		if err = p.Apply(target); err != nil {
+			return err
+		}
 	}
 
 	activeAccount := a.store.GetActiveAccount()

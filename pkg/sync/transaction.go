@@ -229,6 +229,12 @@ func SyncServerModpack(instancePath string, manifest *models.ServerManifest, pro
 	if manifest == nil || manifest.ID == "" || manifest.Version == "" {
 		return fmt.Errorf("manifest modpack không hợp lệ")
 	}
+	return withFileTransaction(instancePath, func(stage string) error {
+		return stageServerUpdate(instancePath, stage, manifest, progressFn)
+	})
+}
+
+func withFileTransaction(instancePath string, run func(stage string) error) (err error) {
 	unlock, err := lockInstance(instancePath)
 	if err != nil {
 		return err
@@ -256,6 +262,11 @@ func SyncServerModpack(instancePath string, manifest *models.ServerManifest, pro
 			_ = os.RemoveAll(root)
 		}
 	}()
+	return run(stage)
+}
+
+func stageServerUpdate(instancePath, stage string, manifest *models.ServerManifest, progressFn func(models.ProgressEvent)) error {
+	var err error
 	report := func(message string, percentage float64) {
 		if progressFn != nil {
 			progressFn(models.ProgressEvent{InstanceID: manifest.ID, Stage: "syncing_modpack", Message: message, Percentage: percentage})
@@ -655,6 +666,20 @@ func SyncServerModpack(instancePath string, manifest *models.ServerManifest, pro
 	}
 	sort.Strings(installs)
 	installs = append(installs, "sync_state.json")
+	report("Đang áp dụng bản cập nhật...", 90)
+	if err := commitFiles(instancePath, stage, removals, installs); err != nil {
+		return err
+	}
+	if progressFn != nil {
+		progressFn(models.ProgressEvent{InstanceID: manifest.ID, Stage: "ready", Message: fmt.Sprintf("Đồng bộ máy chủ %s thành công!", manifest.Name), Percentage: 100})
+	}
+	return nil
+}
+
+func commitFiles(instancePath, stage string, removals, installs []string) error {
+	root := filepath.Dir(stage)
+	journalPath := filepath.Join(root, "journal.json")
+	var err error
 	journal := syncJournal{}
 	prepare := func(rel string, install bool) error {
 		target, err := transactionPath(instancePath, rel)
@@ -687,7 +712,6 @@ func SyncServerModpack(instancePath string, manifest *models.ServerManifest, pro
 	if err = saveJournal(journalPath, journal); err != nil {
 		return err
 	}
-	report("Đang áp dụng bản cập nhật...", 90)
 	apply := func(entry journalEntry) error {
 		rel, install := entry.Path, entry.Install
 		target, err := transactionPath(instancePath, rel)
@@ -721,9 +745,6 @@ func SyncServerModpack(instancePath string, manifest *models.ServerManifest, pro
 	journal.Committed = true
 	if err = saveJournal(journalPath, journal); err != nil {
 		return err
-	}
-	if progressFn != nil {
-		progressFn(models.ProgressEvent{InstanceID: manifest.ID, Stage: "ready", Message: fmt.Sprintf("Đồng bộ máy chủ %s thành công!", manifest.Name), Percentage: 100})
 	}
 	return nil
 }

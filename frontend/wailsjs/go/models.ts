@@ -209,6 +209,7 @@ export namespace models {
 	    jvmArgs: string;
 	    javaPath: string;
 	    path: string;
+	    curseForgeSource?: string;
 	    serverSyncUrl?: string;
 	    serverId?: string;
 	    serverVersion?: string;
@@ -236,6 +237,7 @@ export namespace models {
 	        this.jvmArgs = source["jvmArgs"];
 	        this.javaPath = source["javaPath"];
 	        this.path = source["path"];
+	        this.curseForgeSource = source["curseForgeSource"];
 	        this.serverSyncUrl = source["serverSyncUrl"];
 	        this.serverId = source["serverId"];
 	        this.serverVersion = source["serverVersion"];

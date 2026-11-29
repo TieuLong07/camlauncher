@@ -543,63 +543,17 @@ func (s *Store) detectAndNormalizeInstance(folderPath, folderName string) models
 	}
 
 	// 2. Check CurseForge / Modpack manifest: minecraftinstance.json
-	curseFile := filepath.Join(folderPath, "minecraftinstance.json")
-	if data, err := os.ReadFile(curseFile); err == nil {
-		type CurseModLoader struct {
-			Name         string `json:"name"`
-			Type         int    `json:"type"` // 1=Forge, 4=Fabric, 5=Quilt, 6=NeoForge
-			ForgeVersion string `json:"forgeVersion"`
+	if profile, err := ReadCurseForgeProfile(folderPath); err == nil {
+		if profile.Apply(&inst) == nil {
+			if icon := map[string]string{"forge": "skull", "neoforge": "zap", "fabric": "flask", "quilt": "sparkles"}[inst.Loader]; icon != "" {
+				inst.Icon = icon
+			}
 		}
-		type CurseInstance struct {
-			Name               string         `json:"name"`
-			GameVersion        string         `json:"gameVersion"`
-			BaseModLoader      CurseModLoader `json:"baseModLoader"`
-			InstalledModLoader CurseModLoader `json:"installedModLoader"`
-			AllocatedMemory    int            `json:"allocatedMemory"`
+		if profile.Name != "" {
+			inst.Name = profile.Name
 		}
-		var curse CurseInstance
-		if err := json.Unmarshal(data, &curse); err == nil {
-			if strings.TrimSpace(curse.Name) != "" {
-				inst.Name = strings.TrimSpace(curse.Name)
-			}
-			if strings.TrimSpace(curse.GameVersion) != "" {
-				inst.GameVersion = strings.TrimSpace(curse.GameVersion)
-			}
-
-			loaderRaw := curse.InstalledModLoader.Name
-			if loaderRaw == "" {
-				loaderRaw = curse.BaseModLoader.Name
-			}
-			loaderType := curse.BaseModLoader.Type
-			if loaderType == 0 {
-				loaderType = curse.InstalledModLoader.Type
-			}
-
-			loaderLower := strings.ToLower(loaderRaw)
-			if strings.Contains(loaderLower, "neoforge") || loaderType == 6 {
-				inst.Loader = "neoforge"
-				inst.Icon = "zap"
-				inst.LoaderVersion = extractLoaderVersion(loaderRaw, "neoforge")
-			} else if strings.Contains(loaderLower, "forge") || loaderType == 1 {
-				inst.Loader = "forge"
-				inst.Icon = "skull"
-				inst.LoaderVersion = curse.BaseModLoader.ForgeVersion
-				if inst.LoaderVersion == "" {
-					inst.LoaderVersion = extractLoaderVersion(loaderRaw, "forge")
-				}
-			} else if strings.Contains(loaderLower, "fabric") || loaderType == 4 {
-				inst.Loader = "fabric"
-				inst.Icon = "flask"
-				inst.LoaderVersion = extractLoaderVersion(loaderRaw, "fabric")
-			} else if strings.Contains(loaderLower, "quilt") || loaderType == 5 {
-				inst.Loader = "quilt"
-				inst.Icon = "sparkles"
-				inst.LoaderVersion = extractLoaderVersion(loaderRaw, "quilt")
-			}
-
-			if curse.AllocatedMemory >= 2048 {
-				inst.MaxMemoryMB = curse.AllocatedMemory
-			}
+		if profile.AllocatedMemory >= 2048 {
+			inst.MaxMemoryMB = profile.AllocatedMemory
 		}
 	}
 
@@ -837,18 +791,6 @@ func (s *Store) standardizeInstanceFolder(folderPath string, inst models.Instanc
 	}
 }
 
-func extractLoaderVersion(raw, loaderType string) string {
-	raw = strings.TrimSpace(raw)
-	lower := strings.ToLower(raw)
-	idx := strings.Index(lower, loaderType)
-	if idx != -1 {
-		part := raw[idx+len(loaderType):]
-		part = strings.TrimLeft(part, "-_ /")
-		return part
-	}
-	return ""
-}
-
 // CopyDirectory copies a modpack tree without following symlinks.
 func CopyDirectory(src, dst string) error {
 	return filepath.WalkDir(src, func(path string, entry fs.DirEntry, err error) error {
@@ -1043,7 +985,7 @@ func FindOfficialChillTown(instances []models.Instance) *models.Instance {
 		}
 	}
 	for i := range instances {
-		if instances[i].ServerID != "" && !strings.EqualFold(instances[i].ServerID, "chilltown") {
+		if instances[i].CurseForgeSource != "" || (instances[i].ServerID != "" && !strings.EqualFold(instances[i].ServerID, "chilltown")) {
 			continue
 		}
 		name := strings.ToLower(instances[i].Name)
@@ -1060,7 +1002,11 @@ func (s *Store) GetInstances() []models.Instance {
 	s.ScanUnregisteredInstances()
 	s.mu.RLock()
 	defer s.mu.RUnlock()
-	return append([]models.Instance{}, s.Instances...)
+	instances := append([]models.Instance{}, s.Instances...)
+	for i := range instances {
+		loadLinkedVersion(&instances[i])
+	}
+	return instances
 }
 
 func (s *Store) GetInstance(id string) *models.Instance {
@@ -1069,6 +1015,7 @@ func (s *Store) GetInstance(id string) *models.Instance {
 	for i := range s.Instances {
 		if s.Instances[i].ID == id {
 			inst := s.Instances[i]
+			loadLinkedVersion(&inst)
 			return &inst
 		}
 	}
@@ -1124,6 +1071,8 @@ func (s *Store) UpdateInstance(inst models.Instance) (*models.Instance, error) {
 	}
 
 	oldInst := s.Instances[existingIndex]
+	inst.CurseForgeSource = oldInst.CurseForgeSource
+	loadLinkedVersion(&inst)
 	trimmedNewName := strings.TrimSpace(inst.Name)
 	if trimmedNewName == "" {
 		trimmedNewName = oldInst.Name
@@ -1139,7 +1088,10 @@ func (s *Store) UpdateInstance(inst models.Instance) (*models.Instance, error) {
 		needsRename = true
 	}
 
-	if needsRename {
+	if oldInst.CurseForgeSource != "" {
+		// Keep the independently managed copy out of reserved server directories.
+		inst.Path = oldInst.Path
+	} else if needsRename {
 		newPath := s.getUniqueInstancePathLocked(inst.Name, inst.ID)
 		if oldInst.Path != "" && filepath.Clean(oldInst.Path) != filepath.Clean(newPath) {
 			if info, err := os.Stat(oldInst.Path); err == nil && info.IsDir() {

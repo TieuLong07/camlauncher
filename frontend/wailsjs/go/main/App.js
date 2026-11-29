@@ -146,6 +146,10 @@ export function GetWorldPort(arg1) {
   return window['go']['main']['App']['GetWorldPort'](arg1);
 }
 
+export function ImportCurseForgeInstance() {
+  return window['go']['main']['App']['ImportCurseForgeInstance']();
+}
+
 export function ImportModpack() {
   return window['go']['main']['App']['ImportModpack']();
 }
@@ -260,6 +264,10 @@ export function StopTunnel() {
 
 export function SyncCommunityServer(arg1) {
   return window['go']['main']['App']['SyncCommunityServer'](arg1);
+}
+
+export function SyncCurseForgeInstance(arg1) {
+  return window['go']['main']['App']['SyncCurseForgeInstance'](arg1);
 }
 
 export function SyncOfficialChillTown() {

@@ -76,6 +76,8 @@ export function GetVersionManifest():Promise<models.VersionManifest>;
 
 export function GetWorldPort(arg1:string):Promise<number>;
 
+export function ImportCurseForgeInstance():Promise<models.Instance>;
+
 export function ImportModpack():Promise<models.Instance>;
 
 export function InstallCommunityServer(arg1:string):Promise<models.Instance>;
@@ -133,6 +135,8 @@ export function StopFriendRoom():Promise<void>;
 export function StopTunnel():Promise<tunnel.TunnelStatus>;
 
 export function SyncCommunityServer(arg1:string):Promise<void>;
+
+export function SyncCurseForgeInstance(arg1:string):Promise<models.Instance>;
 
 export function SyncOfficialChillTown():Promise<models.Instance>;
 

@@ -36,10 +36,10 @@ function getOfficialInstance(instances: models.Instance[], server: RecommendedSe
   const registered = instances.find((instance) => instance.serverId?.toLowerCase() === server.id);
   if (registered) return registered;
   if (server.isKamaron) {
-    return instances.find((instance) => !instance.serverId && /(?:^|[\\/])instances[\\/]kamaron[\\/]*$/i.test(instance.path || '')) ?? null;
+    return instances.find((instance) => !instance.serverId && !instance.curseForgeSource && /(?:^|[\\/])instances[\\/]kamaron[\\/]*$/i.test(instance.path || '')) ?? null;
   }
   if (server.id !== 'chilltown') return null;
-  return instances.find((instance) => !instance.serverId && /chill town|cooking tq/i.test(instance.name)) ?? null;
+  return instances.find((instance) => !instance.serverId && !instance.curseForgeSource && /chill town|cooking tq/i.test(instance.name)) ?? null;
 }
 
 export function App() {

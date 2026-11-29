@@ -28,7 +28,7 @@ import {
 import { models } from '../../wailsjs/go/models';
 import {
   GetVersionManifest,
-  ExportModpack, ImportModpack,
+  ExportModpack, ImportModpack, ImportCurseForgeInstance, SyncCurseForgeInstance,
   GetLoaderVersions,
   CreateInstance,
   DeleteInstance,
@@ -76,6 +76,18 @@ export const InstancesView: React.FC<InstancesViewProps> = ({
           onSelectInstance(imported);
           showToast?.(`Đã nhập ${imported.name}`);
         }
+      }
+    } catch (err) { showToast?.(String(err)); }
+    finally { setPackTask(''); }
+  };
+  const syncCurseForge = async (instance?: models.Instance) => {
+    setPackTask('Đang đồng bộ CurseForge…');
+    try {
+      const synced = instance ? await SyncCurseForgeInstance(instance.id) : await ImportCurseForgeInstance();
+      if (synced) {
+        await onRefresh();
+        onSelectInstance(synced);
+        showToast?.(`Đã đồng bộ ${synced.name} từ CurseForge.`);
       }
     } catch (err) { showToast?.(String(err)); }
     finally { setPackTask(''); }
@@ -283,7 +295,8 @@ export const InstancesView: React.FC<InstancesViewProps> = ({
       <div className="instance-header">
         <div><h1>Bản cài cá nhân</h1><p>{instances.length} bản cài trên máy</p></div>
         <div className="instance-header-actions">
-          <button className="cam-button" disabled={!!packTask} onClick={() => transferPack()}><Upload size={16}/>{packTask || 'Nhập modpack'}</button>
+          <button className="cam-button" disabled={!!packTask} onClick={() => syncCurseForge()} title="Chọn thư mục bản cài đã cài bằng CurseForge"><RotateCw size={16}/> Đồng bộ CurseForge</button>
+          <button className="cam-button" disabled={!!packTask} onClick={() => transferPack()}><Upload size={16}/>Nhập modpack</button>
           <button className="cam-button" onClick={handleManualRefresh} disabled={isRefreshing}>
             <RotateCw size={16} className={isRefreshing ? 'animate-spin' : ''} />
             {isRefreshing ? 'Đang quét…' : 'Quét lại máy'}
@@ -295,6 +308,7 @@ export const InstancesView: React.FC<InstancesViewProps> = ({
         </div>
       </div>
 
+      {packTask && <p role="status">{packTask}</p>}
       {host && <HostWorld id={host.id} name={host.name} launchBusy={launchBusy} onClose={() => setHost(null)}
         onLaunch={() => { setHost(null); onLaunch(); }} />}
       {instances.length === 0 ? (
@@ -310,7 +324,7 @@ export const InstancesView: React.FC<InstancesViewProps> = ({
                   <span className="readiness-icon"><Layers size={19} /></span>
                   <span className="instance-name">
                     <strong>{instance.name}</strong>
-                    <small>Minecraft {instance.gameVersion} · {instance.loader || 'Vanilla'}{instance.loaderVersion ? ` ${instance.loaderVersion}` : ''}</small>
+                    <small>{instance.curseForgeSource && 'CurseForge · '}Minecraft {instance.gameVersion} · {instance.loader || 'Vanilla'}{instance.loaderVersion ? ` ${instance.loaderVersion}` : ''}</small>
                   </span>
                   <span className="instance-ram">{Math.round(instance.maxMemoryMb / 1024)} GB RAM</span>
                   <span className="instance-select-label">{selected && <Check size={15} />}{selected ? 'Đang chọn' : 'Chọn'}</span>
@@ -318,6 +332,7 @@ export const InstancesView: React.FC<InstancesViewProps> = ({
                 <details className="instance-menu">
                   <summary className="cam-button cam-icon" aria-label={`Thao tác với ${instance.name}`}><Ellipsis size={19} /></summary>
                   <div className="instance-menu-actions">
+                    {instance.curseForgeSource && <button className="cam-button" disabled={!!packTask} onClick={() => syncCurseForge(instance)}><RotateCw size={16}/> Đồng bộ lại từ CurseForge</button>}
                     <button className="cam-button" disabled={!!packTask} onClick={() => transferPack(instance)}><Share2 size={16}/> Chia sẻ modpack</button>
                     <button className="cam-button" onClick={() => { onSelectInstance(instance); setHost(instance); }}><Network size={16}/> Host qua LAN</button>
                     <button className="cam-button" onClick={() => OpenInstanceFolder(instance.id).catch((error) => showToast?.(String(error)))}>

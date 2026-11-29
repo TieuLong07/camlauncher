@@ -27,24 +27,25 @@ type Account struct {
 
 // Instance represents an isolated Minecraft profile
 type Instance struct {
-	ID              string    `json:"id"`
-	Name            string    `json:"name"`
-	GameVersion     string    `json:"gameVersion"`
-	VersionType     string    `json:"versionType"` // "release", "snapshot"
-	Loader          string    `json:"loader"`      // "vanilla", "fabric", "forge", "neoforge"
-	LoaderVersion   string    `json:"loaderVersion"`
-	Icon            string    `json:"icon"` // icon preset or path
-	MinMemoryMB     int       `json:"minMemoryMb"`
-	MaxMemoryMB     int       `json:"maxMemoryMb"`
-	JVMArgs         string    `json:"jvmArgs"`
-	JavaPath        string    `json:"javaPath"`
-	Path            string    `json:"path"`
-	ServerSyncURL   string    `json:"serverSyncUrl,omitempty"`
-	ServerID        string    `json:"serverId,omitempty"`
-	ServerVersion   string    `json:"serverVersion,omitempty"`
-	CreatedAt       time.Time `json:"createdAt"`
-	LastPlayed      time.Time `json:"lastPlayed"`
-	PlayTimeMinutes int       `json:"playTimeMinutes"`
+	ID               string    `json:"id"`
+	Name             string    `json:"name"`
+	GameVersion      string    `json:"gameVersion"`
+	VersionType      string    `json:"versionType"` // "release", "snapshot"
+	Loader           string    `json:"loader"`      // "vanilla", "fabric", "forge", "neoforge"
+	LoaderVersion    string    `json:"loaderVersion"`
+	Icon             string    `json:"icon"` // icon preset or path
+	MinMemoryMB      int       `json:"minMemoryMb"`
+	MaxMemoryMB      int       `json:"maxMemoryMb"`
+	JVMArgs          string    `json:"jvmArgs"`
+	JavaPath         string    `json:"javaPath"`
+	Path             string    `json:"path"`
+	CurseForgeSource string    `json:"curseForgeSource,omitempty"`
+	ServerSyncURL    string    `json:"serverSyncUrl,omitempty"`
+	ServerID         string    `json:"serverId,omitempty"`
+	ServerVersion    string    `json:"serverVersion,omitempty"`
+	CreatedAt        time.Time `json:"createdAt"`
+	LastPlayed       time.Time `json:"lastPlayed"`
+	PlayTimeMinutes  int       `json:"playTimeMinutes"`
 }
 
 // VersionManifest represents the official Mojang version list

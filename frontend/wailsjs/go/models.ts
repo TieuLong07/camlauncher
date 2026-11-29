@@ -25,31 +25,6 @@ export namespace auth {
 
 }
 
-export namespace main {
-
-	export class FriendRoomStatus {
-	    mode: string;
-	    instanceId: string;
-	    code: string;
-	    address: string;
-	    starting: boolean;
-
-	    static createFrom(source: any = {}) {
-	        return new FriendRoomStatus(source);
-	    }
-
-	    constructor(source: any = {}) {
-	        if ('string' === typeof source) source = JSON.parse(source);
-	        this.mode = source["mode"];
-	        this.instanceId = source["instanceId"];
-	        this.code = source["code"];
-	        this.address = source["address"];
-	        this.starting = source["starting"];
-	    }
-	}
-
-}
-
 export namespace models {
 	
 	export class Account {
@@ -767,6 +742,94 @@ export namespace models {
 
 export namespace tunnel {
 	
+	export class RoomInfo {
+	    id: string;
+	    creator: string;
+	    public: boolean;
+	    capacity: number;
+	    count: number;
+	    locked: boolean;
+
+	    static createFrom(source: any = {}) {
+	        return new RoomInfo(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.creator = source["creator"];
+	        this.public = source["public"];
+	        this.capacity = source["capacity"];
+	        this.count = source["count"];
+	        this.locked = source["locked"];
+	    }
+	}
+	export class RoomMember {
+	    name: string;
+	    world: boolean;
+	    address: string;
+	    self: boolean;
+
+	    static createFrom(source: any = {}) {
+	        return new RoomMember(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.name = source["name"];
+	        this.world = source["world"];
+	        this.address = source["address"];
+	        this.self = source["self"];
+	    }
+	}
+	export class RoomStatus {
+	    id: string;
+	    creator: string;
+	    public: boolean;
+	    capacity: number;
+	    count: number;
+	    locked: boolean;
+	    owner: boolean;
+	    starting: boolean;
+	    notice: string;
+	    members: RoomMember[];
+
+	    static createFrom(source: any = {}) {
+	        return new RoomStatus(source);
+	    }
+
+	    constructor(source: any = {}) {
+	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.id = source["id"];
+	        this.creator = source["creator"];
+	        this.public = source["public"];
+	        this.capacity = source["capacity"];
+	        this.count = source["count"];
+	        this.locked = source["locked"];
+	        this.owner = source["owner"];
+	        this.starting = source["starting"];
+	        this.notice = source["notice"];
+	        this.members = this.convertValues(source["members"], RoomMember);
+	    }
+
+		convertValues(a: any, classs: any, asMap: boolean = false): any {
+		    if (!a) {
+		        return a;
+		    }
+		    if (a.slice && a.map) {
+		        return (a as any[]).map(elem => this.convertValues(elem, classs));
+		    } else if ("object" === typeof a) {
+		        if (asMap) {
+		            for (const key of Object.keys(a)) {
+		                a[key] = new classs(a[key]);
+		            }
+		            return a;
+		        }
+		        return new classs(a);
+		    }
+		    return a;
+		}
+	}
 	export class TunnelStatus {
 	    running: boolean;
 	    localPort: number;

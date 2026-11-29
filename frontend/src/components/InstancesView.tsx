@@ -1,5 +1,4 @@
 import { Dialog } from './Dialog';
-import { JoinWorld } from './JoinWorld';
 import { HostWorld } from './HostWorld';
 import React, { useState, useEffect } from 'react';
 import {
@@ -41,7 +40,6 @@ import {
 interface InstancesViewProps {
   onLaunch: () => void;
   launchBusy: boolean;
-  offline: boolean;
   instances: models.Instance[];
   activeInstance: models.Instance | null;
   stats?: models.SystemStats | null;
@@ -61,9 +59,8 @@ export const InstancesView: React.FC<InstancesViewProps> = ({
   onOpenSettings,
   onRefresh,
   showToast,
-  onLaunch, launchBusy, offline,
+  onLaunch, launchBusy,
 }) => {
-  const [joining, setJoining] = useState(false);
   const [host, setHost] = useState<models.Instance | null>(null);
   const [packTask, setPackTask] = useState('');
   const transferPack = async (instance?: models.Instance) => {
@@ -286,7 +283,6 @@ export const InstancesView: React.FC<InstancesViewProps> = ({
       <div className="instance-header">
         <div><h1>Bản cài cá nhân</h1><p>{instances.length} bản cài trên máy</p></div>
         <div className="instance-header-actions">
-          <button className="cam-button" onClick={() => setJoining(true)}><Network size={16}/> Nhập mã mời</button>
           <button className="cam-button" disabled={!!packTask} onClick={() => transferPack()}><Upload size={16}/>{packTask || 'Nhập modpack'}</button>
           <button className="cam-button" onClick={handleManualRefresh} disabled={isRefreshing}>
             <RotateCw size={16} className={isRefreshing ? 'animate-spin' : ''} />
@@ -299,7 +295,6 @@ export const InstancesView: React.FC<InstancesViewProps> = ({
         </div>
       </div>
 
-      {joining && <JoinWorld offline={offline} instances={instances} selected={activeInstance} onSelect={onSelectInstance} onLaunch={onLaunch} launchBusy={launchBusy} onClose={() => setJoining(false)} />}
       {host && <HostWorld id={host.id} name={host.name} launchBusy={launchBusy} onClose={() => setHost(null)}
         onLaunch={() => { setHost(null); onLaunch(); }} />}
       {instances.length === 0 ? (
@@ -324,7 +319,7 @@ export const InstancesView: React.FC<InstancesViewProps> = ({
                   <summary className="cam-button cam-icon" aria-label={`Thao tác với ${instance.name}`}><Ellipsis size={19} /></summary>
                   <div className="instance-menu-actions">
                     <button className="cam-button" disabled={!!packTask} onClick={() => transferPack(instance)}><Share2 size={16}/> Chia sẻ modpack</button>
-                    <button className="cam-button" onClick={() => { onSelectInstance(instance); setHost(instance); }}><Network size={16}/> Host với bạn bè</button>
+                    <button className="cam-button" onClick={() => { onSelectInstance(instance); setHost(instance); }}><Network size={16}/> Host qua LAN</button>
                     <button className="cam-button" onClick={() => OpenInstanceFolder(instance.id).catch((error) => showToast?.(String(error)))}>
                       <FolderOpen size={16} /> Mở thư mục
                     </button>

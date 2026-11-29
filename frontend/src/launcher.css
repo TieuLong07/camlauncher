@@ -183,3 +183,18 @@
   .suggested-mod-copy { flex-basis: calc(100% - 45px); }
   .suggested-mod-actions { width: 100%; padding-left: 41px; justify-content: flex-start; }
 }
+
+.rooms-view { flex: 1; min-height: 0; overflow: auto; padding: 22px 24px; }
+.rooms-view > * + * { margin-top: 18px; }
+.room-forms { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.room-card { display: flex; flex-direction: column; align-items: stretch; gap: 14px; padding: 20px; border: 1px solid var(--cam-border); border-radius: 12px; background: var(--cam-panel); }
+.room-card h2 { font-size: 18px; font-weight: 750; }
+.room-card h3 { font-weight: 650; }
+.room-card header, .room-card li, .room-card li > span, .room-invite { display: flex; align-items: center; gap: 10px; }
+.room-card header, .room-card li { justify-content: space-between; }
+.room-card li { padding: 9px 0; border-bottom: 1px solid var(--cam-border); }
+.room-card small, .room-card p, .room-card header > span { display: block; color: var(--cam-muted); font-size: 13px; }
+.room-card label { display: grid; gap: 5px; font-size: 13px; }
+.room-card input, .room-card select { min-width: 0; padding: 9px 11px; background: var(--cam-bg); border: 1px solid var(--cam-border); border-radius: 8px; color: var(--cam-text); }
+.room-invite input { flex: 1; font-family: monospace; }
+.room-card > button { align-self: flex-start; margin-top: auto; }

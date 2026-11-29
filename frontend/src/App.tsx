@@ -19,6 +19,7 @@ import { LauncherUpdateModal } from './components/LauncherUpdateModal';
 import { ModStoreView } from './components/ModStoreView';
 import { PlayView } from './components/PlayView';
 import { SettingsView } from './components/SettingsView';
+import { RoomsView } from './components/RoomsView';
 import { Sidebar, NavTab } from './components/Sidebar';
 import { Titlebar } from './components/Titlebar';
 import { RECOMMENDED_SERVERS, RecommendedServerItem } from './data/servers';
@@ -343,8 +344,9 @@ export function App() {
               installed={Boolean(officialInstance)} busy={Boolean(activity) || Boolean(runningTitle)} onChangeSuggestedMod={changeSuggestedMod}
               needsJava={needsJava} updateResult={pack?.result} showToast={showToast} />
           )}
+          {currentTab === 'rooms' && <RoomsView />}
           {currentTab === 'instances' && (
-            <InstancesView offline={activeAccount?.type !== 'microsoft'} instances={instances} activeInstance={localInstance} stats={stats}
+            <InstancesView instances={instances} activeInstance={localInstance} stats={stats}
               launchBusy={Boolean(activity || runningTitle || loading || loadError)} onLaunch={() => void runAction()}
               onSelectInstance={(instance) => setLocalId(instance.id)}
               onOpenSettings={(instance) => setSettingsId(instance.id)} onRefresh={refreshData} showToast={showToast} />

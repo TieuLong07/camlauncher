@@ -54,12 +54,12 @@ export function CloseWindow() {
   return window['go']['main']['App']['CloseWindow']();
 }
 
-export function CreateFriendRoom(arg1, arg2) {
-  return window['go']['main']['App']['CreateFriendRoom'](arg1, arg2);
-}
-
 export function CreateInstance(arg1, arg2, arg3, arg4, arg5, arg6, arg7) {
   return window['go']['main']['App']['CreateInstance'](arg1, arg2, arg3, arg4, arg5, arg6, arg7);
+}
+
+export function CreateRoom(arg1, arg2, arg3) {
+  return window['go']['main']['App']['CreateRoom'](arg1, arg2, arg3);
 }
 
 export function DeleteInstance(arg1) {
@@ -174,8 +174,8 @@ export function IsGameRunning() {
   return window['go']['main']['App']['IsGameRunning']();
 }
 
-export function JoinFriendRoom(arg1, arg2) {
-  return window['go']['main']['App']['JoinFriendRoom'](arg1, arg2);
+export function JoinRoom(arg1, arg2) {
+  return window['go']['main']['App']['JoinRoom'](arg1, arg2);
 }
 
 export function KillGame() {
@@ -184,6 +184,10 @@ export function KillGame() {
 
 export function LaunchGame(arg1) {
   return window['go']['main']['App']['LaunchGame'](arg1);
+}
+
+export function ListRooms() {
+  return window['go']['main']['App']['ListRooms']();
 }
 
 export function MinimizeWindow() {

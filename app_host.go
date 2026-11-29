@@ -25,9 +25,6 @@ func (a *App) observeHostLog(id, line string) {
 		a.cmdMu.Lock()
 		if id == a.gameInstanceID {
 			a.lanPort = 0
-			if a.room != nil && a.room.status.Mode == "host" {
-				a.stopRoomLocked()
-			}
 		}
 		a.cmdMu.Unlock()
 		return
@@ -40,9 +37,6 @@ func (a *App) observeHostLog(id, line string) {
 	if port > 0 && port <= 65535 {
 		a.cmdMu.Lock()
 		if id == a.gameInstanceID {
-			if a.room != nil && a.room.status.Mode == "host" && a.room.port != port {
-				a.stopRoomLocked()
-			}
 			a.lanPort = port
 		}
 		a.cmdMu.Unlock()

@@ -39,7 +39,9 @@ type App struct {
 	isStarting     bool
 	msAuthMu       sync.Mutex
 	msAuthCancel   context.CancelFunc
-	room           *friendRoom
+	room           *tunnel.Lobby
+	roomStarting   bool
+	roomCancel     context.CancelFunc
 	tunnelMgr      *tunnel.TunnelManager
 }
 
@@ -1024,17 +1026,6 @@ func (a *App) LaunchGame(instanceID string) error {
 		a.cmdMu.Unlock()
 		return fmt.Errorf("Minecraft đang chạy hoặc đang khởi động")
 	}
-	var friendAddress string
-	if a.room != nil && a.room.ctx.Err() == nil && a.room.status.Mode == "guest" {
-		if a.room.status.InstanceID != instanceID || a.room.status.Starting {
-			a.cmdMu.Unlock()
-			return fmt.Errorf("hãy rời phòng CamTunnel trước khi đổi bản cài")
-		}
-		// Offline players use Minecraft’s native LAN discovery screen.
-		if activeAccount.Type == models.AccountMicrosoft {
-			friendAddress = a.room.status.Address
-		}
-	}
 	a.isStarting = true
 	a.gameInstanceID = instanceID
 	a.lanPort = 0
@@ -1066,7 +1057,6 @@ func (a *App) LaunchGame(instanceID string) error {
 	go func() {
 		cmd, err := minecraft.PrepareAndLaunch(minecraft.LaunchOptions{
 			Instance:       target,
-			FriendAddress:  friendAddress,
 			Account:        activeAccount,
 			LauncherDir:    a.store.LauncherDir,
 			JavaExecutable: javaPath,
@@ -1078,7 +1068,7 @@ func (a *App) LaunchGame(instanceID string) error {
 			a.cmdMu.Lock()
 			a.isStarting = false
 			a.gameInstanceID = ""
-			a.stopRoomLocked()
+			a.lanPort = 0
 			a.cmdMu.Unlock()
 			logCallback(models.LogEvent{
 				InstanceID: target.ID,
@@ -1110,7 +1100,7 @@ func (a *App) LaunchGame(instanceID string) error {
 		a.cmdMu.Lock()
 		a.isRunning = false
 		a.gameInstanceID = ""
-		a.stopRoomLocked()
+		a.lanPort = 0
 		a.activeCmd = nil
 		a.cmdMu.Unlock()
 

@@ -7,7 +7,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -18,7 +17,6 @@ import (
 )
 
 type LaunchOptions struct {
-	FriendAddress  string
 	Instance       *models.Instance
 	Account        *models.Account
 	LauncherDir    string
@@ -531,19 +529,6 @@ func PrepareAndLaunch(opts LaunchOptions) (*exec.Cmd, error) {
 
 	// Game Arguments
 	cmdArgs = append(cmdArgs, evaluatedGameArgs...)
-	if opts.FriendAddress != "" {
-		// Use the loaded profile to support snapshots and modded releases too.
-		profile, _ := json.Marshal(versionDetail.Arguments)
-		if strings.Contains(string(profile), "--quickPlayMultiplayer") {
-			cmdArgs = append(cmdArgs, "--quickPlayMultiplayer", opts.FriendAddress)
-		} else {
-			host, port, err := net.SplitHostPort(opts.FriendAddress)
-			if err != nil {
-				return nil, err
-			}
-			cmdArgs = append(cmdArgs, "--server", host, "--port", port)
-		}
-	}
 
 	if opts.ProgressFn != nil {
 		opts.ProgressFn(models.ProgressEvent{

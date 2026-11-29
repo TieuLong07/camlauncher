@@ -1,12 +1,13 @@
 import { useState } from 'react';
-import { ChevronLeft, ChevronRight, Compass, Layers, Package, Settings, Terminal, UserRound } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Compass, Network, Layers, Package, Settings, Terminal, UserRound } from 'lucide-react';
 import { models } from '../../wailsjs/go/models';
 
-export type NavTab = 'servers' | 'instances' | 'mods' | 'accounts' | 'console' | 'settings';
+export type NavTab = 'servers' | 'rooms' | 'instances' | 'mods' | 'accounts' | 'console' | 'settings';
 
 const links = [
   { id: 'servers', name: 'Máy chủ', icon: Compass },
   { id: 'instances', name: 'Bản cài cá nhân', icon: Layers },
+  { id: 'rooms', name: 'CamTunnel', icon: Network },
   { id: 'mods', name: 'Kho Mods', icon: Package },
   { id: 'console', name: 'Nhật ký', icon: Terminal },
   { id: 'settings', name: 'Cài đặt', icon: Settings },

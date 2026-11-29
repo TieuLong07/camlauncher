@@ -1,0 +1,9 @@
+{
+  "name": "camlauncher-rooms",
+  "main": "camlauncher-rooms.js",
+  "compatibility_date": "2026-06-01",
+  "workers_dev": true,
+  "durable_objects": { "bindings": [{ "name": "DIRECTORY", "class_name": "Directory" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Directory"] }],
+  "ratelimits": [{ "name": "ADMISSION", "namespace_id": "5391", "simple": { "limit": 30, "period": 60 } }]
+}

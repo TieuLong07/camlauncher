@@ -1,10 +1,10 @@
 {
-  "latestVersion": "0.5.8-beta",
-  "title": "CamLauncher Beta 0.5.8 · CamTunnel",
-  "changelog": "Chơi từ xa bằng mã mời CamTunnel. Host mở thế giới qua Open to LAN, tạo mã trong Bản cài cá nhân rồi gửi cho bạn bè. Người chơi offline chọn CamTunnel trong Multiplayer. Thêm xuất và nhập modpack .campack.",
-  "downloadUrl": "https://github.com/TieuLong07/camlauncher/releases/download/v0.5.8-beta/CamLauncher.exe",
-  "setupUrl": "https://github.com/TieuLong07/camlauncher/releases/download/v0.5.8-beta/CamLauncher-Setup-0.5.8-beta.exe",
-  "setupSha256": "fbd0b03b8442bea5cad3906835b891e84c00955269b701409a856d8cfaa14abb",
-  "releaseDate": "2026-11-29",
-  "sha256": "63470dd98bd4efbb6788f18c8542a730453775925cf499091c85864cc008ea8f"
+  "latestVersion": "0.5.9-beta",
+  "title": "CamLauncher 0.5.9 Beta · Phòng LAN CamTunnel",
+  "changelog": "Tạo hoặc vào phòng CamTunnel ngay trong tab riêng trước khi mở game. Chọn phòng công khai hoặc riêng tư, 2–16 người, mật khẩu tùy chọn. Ai trong phòng cũng có thể mở world bằng Open to LAN. Bạn bè vào Multiplayer để chọn world. Đóng game vẫn giữ chỗ trong phòng.",
+  "downloadUrl": "https://github.com/TieuLong07/camlauncher/releases/download/v0.5.9-beta/CamLauncher.exe",
+  "setupUrl": "https://github.com/TieuLong07/camlauncher/releases/download/v0.5.9-beta/CamLauncher-Setup-0.5.9-beta.exe",
+  "setupSha256": "d04d23d656fc506c27887dd8468b06a8bc58adcd12c874982b0e2b488cebe416",
+  "releaseDate": "2026-11-30",
+  "sha256": "0732bef90e8cf48dd27fa0f4a0fe0d8cbb93cd441a0490ca2296692ec482afb3"
 }

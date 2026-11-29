@@ -1,10 +1,10 @@
 {
-  "latestVersion": "0.5.11-beta",
-  "title": "CamLauncher 0.5.11 Beta · Sửa lỗi cài mod",
-  "changelog": "Sửa lỗi Kho Mods báo không tìm thấy bản tương thích dù Modrinth có bản cho phiên bản Minecraft và mod loader đang chọn. Launcher ưu tiên tệp JAR chính, kiểm tra tệp tải về và hiển thị mã HTTP khi dịch vụ trả lỗi.",
-  "downloadUrl": "https://github.com/TieuLong07/camlauncher/releases/download/v0.5.11-beta/CamLauncher.exe",
-  "setupUrl": "https://github.com/TieuLong07/camlauncher/releases/download/v0.5.11-beta/CamLauncher-Setup-0.5.11-beta.exe",
-  "setupSha256": "507091a8267e81a246f5205e3496237f34250a8795394e528d7a8ad634c46127",
+  "latestVersion": "0.5.12-beta",
+  "title": "CamLauncher 0.5.12 Beta · Địa chỉ world trong CamTunnel",
+  "changelog": "Tab CamTunnel hiển thị IP của từng thành viên và đánh dấu chủ phòng. Ai trong phòng cũng có thể mở world bằng Open to LAN. Bạn bè có thể sao chép IP:port cạnh tên world và dán vào Direct Connection trong Minecraft Java. Hướng dẫn mở và vào world có ngay trong tab.",
+  "downloadUrl": "https://github.com/TieuLong07/camlauncher/releases/download/v0.5.12-beta/CamLauncher.exe",
+  "setupUrl": "https://github.com/TieuLong07/camlauncher/releases/download/v0.5.12-beta/CamLauncher-Setup-0.5.12-beta.exe",
+  "setupSha256": "7ad43c9135057d1df77bfb50262aa936e87a4055b145ccf846453d0e8f0e8e3f",
   "releaseDate": "2026-11-30",
-  "sha256": "a7b584b0cb92b31e4333b283bdf21b628dbe0522ec80370829cccb7a147a5603"
+  "sha256": "77c2f5939ee9832c5b905d1572d7caf6d5a29232d34f735ff5efb334c4997c1d"
 }

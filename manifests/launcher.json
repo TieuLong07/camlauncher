@@ -1,10 +1,10 @@
 {
-  "latestVersion": "0.5.7-beta",
-  "title": "CamLauncher Beta 0.5.7",
-  "changelog": "Flashback 1.0.1: ghi hình không còn crash sau vài giây (packet payload đã bị giải phóng bộ đệm được bỏ qua an toàn).",
-  "downloadUrl": "https://github.com/TieuLong07/camlauncher/releases/download/v0.5.7-beta/CamLauncher.exe",
-  "setupUrl": "https://github.com/TieuLong07/camlauncher/releases/download/v0.5.7-beta/CamLauncher-Setup-0.5.7-beta.exe",
-  "setupSha256": "fb5dc0e5bc7464b197ba0f404ef8a63cb874bb1da6fc59ce7452da1729bd5ba5",
-  "releaseDate": "2026-11-28",
-  "sha256": "c7684fa597d179f5945434587521592ddd15da549395f49a0dee75eb11b61cf8"
+  "latestVersion": "0.5.8-beta",
+  "title": "CamLauncher Beta 0.5.8 · CamTunnel",
+  "changelog": "Chơi từ xa bằng mã mời CamTunnel. Host mở thế giới qua Open to LAN, tạo mã trong Bản cài cá nhân rồi gửi cho bạn bè. Người chơi offline chọn CamTunnel trong Multiplayer. Thêm xuất và nhập modpack .campack.",
+  "downloadUrl": "https://github.com/TieuLong07/camlauncher/releases/download/v0.5.8-beta/CamLauncher.exe",
+  "setupUrl": "https://github.com/TieuLong07/camlauncher/releases/download/v0.5.8-beta/CamLauncher-Setup-0.5.8-beta.exe",
+  "setupSha256": "fbd0b03b8442bea5cad3906835b891e84c00955269b701409a856d8cfaa14abb",
+  "releaseDate": "2026-11-29",
+  "sha256": "63470dd98bd4efbb6788f18c8542a730453775925cf499091c85864cc008ea8f"
 }
